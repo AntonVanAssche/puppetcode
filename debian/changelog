@@ -7,7 +7,7 @@ puppetcode (2.6.0-1) unstable; urgency=medium
   * [pihole] Pin container image tag in Hiera
   * [pihole] Add image parameter
 
- -- Anton Van Assche <vanasscheanton@gmail.com> Fri, 18 Dec 2026 13:07:00 +0000
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 13:07:00 +0000
 
 puppetcode (2.5.2-1) unstable; urgency=medium
 
@@ -38,7 +38,7 @@ puppetcode (2.3.0-1) unstable; urgency=medium
 
   * [alertmanager] Add UptimeTooHigh alert
 
- -- Anton Van Assche <vanasscheanton@gmail.com> Mon, 11 Sep 2026 24:12:00 +0000
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Sat, 12 Sep 2026 00:12:00 +0000
 
 puppetcode (2.2.0-1) unstable; urgency=medium
 
