@@ -6,6 +6,7 @@ hiera.yml opt/puppetcode/
 manifests opt/puppetcode/
 site-modules opt/puppetcode/
 bin/puppetcode.sh usr/bin/
+bin/os-upgrade.sh usr/bin/
 sources/puppetcode_apply.service usr/lib/systemd/system/
 sources/puppetcode_apply.timer usr/lib/systemd/system/
 sources/puppetcode_upgrade.service usr/lib/systemd/system/

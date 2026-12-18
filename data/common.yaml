@@ -40,6 +40,8 @@ profile::base::packages::install:
   - 'unzip'
   - 'vim'
   - 'zip'
+profile::base::packages::pinned:
+  - 'grafana'
 profile::base::sudo::base_specs:
   - '%sudo ALL=(ALL) ALL'
   - 'Defaults:sudo timestamp_timeout = 60'

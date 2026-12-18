@@ -62,3 +62,9 @@ profile::prometheus::alertmanager::discord_webhook_url: "https://discord.example
 # update-initramfs -u
 # mdadm --detail /dev/md0
 ```
+
+## OS package upgrades
+
+Run `/usr/bin/os-upgrade.sh` manually to update Debian packages while
+temporarily holding packages listed in `/etc/puppetcode/pinned-packages`.
+The file is synchronized from `profile::base::packages::pinned` in Hiera.

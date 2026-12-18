@@ -1,3 +1,9 @@
+puppetcode (2.8.0-1) unstable; urgency=medium
+
+  * [base] Add manual OS package upgrade script
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 14:45:00 +0000
+
 puppetcode (2.7.2-1) unstable; urgency=medium
 
   * [alertmanager] Restore deployment on Homer
