@@ -1,3 +1,19 @@
+puppetcode (2.7.0-1) unstable; urgency=medium
+
+  * [grafana] Upgrade to 13.4.0
+  * [alertmanager] Upgrade to 0.35.1
+  * [node_exporter] Upgrade to 1.13.1
+  * [prometheus] Upgrade to 3.17.0
+  * [renovate] Limit dependency updates to a weekly window
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 12:41:22 +0000
+
+puppetcode (2.6.1-1) unstable; urgency=medium
+
+  * [packaging] Fix changelog
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 13:18:00 +0000
+
 puppetcode (2.6.0-1) unstable; urgency=medium
 
   * [renovate] Add GitHub release version tracking
