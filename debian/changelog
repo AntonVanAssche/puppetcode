@@ -1,6 +1,7 @@
 puppetcode (2.7.2-1) unstable; urgency=medium
 
   * [alertmanager] Restore deployment on Homer
+  * [docs] Document the Alertmanager webhook secret
 
  -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 14:30:00 +0000
 

@@ -31,6 +31,15 @@ OPTIONS:
 # ./puppetcode.sh -i
 ```
 
+### Secrets
+
+The Homer role requires a Discord webhook for Alertmanager. Store it in
+`/etc/secrets/<environment>.yaml`, for example:
+
+```yaml
+profile::prometheus::alertmanager::discord_webhook_url: "https://discord.example.invalid/api/webhooks/..."
+```
+
 ### RAID 5 Array Setup (Marge)
 
 #### Create a New RAID 5 Array
