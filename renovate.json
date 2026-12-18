@@ -35,6 +35,54 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^version-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Grafana version in Hiera from GitHub releases",
+      "managerFilePatterns": ["/^data\\/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "profile::grafana::version:[ \\t]*'(?<currentValue>[^'\\r\\n]+)'"
+      ],
+      "depNameTemplate": "grafana/grafana",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Alertmanager version in Hiera from GitHub releases",
+      "managerFilePatterns": ["/^data\\/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "profile::prometheus::alertmanager::version:[ \\t]*'(?<currentValue>[^'\\r\\n]+)'"
+      ],
+      "depNameTemplate": "prometheus/alertmanager",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update node_exporter version in Hiera from GitHub releases",
+      "managerFilePatterns": ["/^data\\/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "profile::prometheus::node_exporter::version:[ \\t]*'(?<currentValue>[^'\\r\\n]+)'"
+      ],
+      "depNameTemplate": "prometheus/node_exporter",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Prometheus version in Hiera from GitHub releases",
+      "managerFilePatterns": ["/^data\\/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "profile::prometheus::version:[ \\t]*'(?<currentValue>[^'\\r\\n]+)'"
+      ],
+      "depNameTemplate": "prometheus/prometheus",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
     }
   ]
 }
