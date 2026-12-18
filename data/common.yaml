@@ -59,6 +59,7 @@ profile::pihole::cnames:
   pihole.enormous.co.ck: enormous.co.ck
   transmission.enormous.co.ck: enormous.co.ck
 
+profile::emby::image: 'docker.io/emby/embyserver_arm64v8:4.10.0.2'
 profile::pihole::image: 'docker.io/pihole/pihole:2026.11.0'
 
 profile::grafana::version: '13.1.0'
