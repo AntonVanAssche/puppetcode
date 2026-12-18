@@ -3,7 +3,9 @@
   "extends": ["config:recommended", "schedule:weekly"],
   "timezone": "Europe/Brussels",
   "enabledManagers": ["custom.regex"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "automerge": false,
   "prConcurrentLimit": 3,
   "customManagers": [
