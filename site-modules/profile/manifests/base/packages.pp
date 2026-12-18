@@ -35,7 +35,7 @@ class profile::base::packages (
     owner   => 'root',
     group   => 'root',
     mode    => '0644',
-    content => join($pinned, "\n") + "\n",
+    content => join($pinned, "\n"),
     require => File['/etc/puppetcode'],
   }
 

@@ -1,3 +1,9 @@
+puppetcode (2.8.1-1) unstable; urgency=medium
+
+  * [base] Fix generation of the pinned package list
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Fri, 18 Dec 2026 15:05:00 +0000
+
 puppetcode (2.8.0-1) unstable; urgency=medium
 
   * [base] Add manual OS package upgrade script
