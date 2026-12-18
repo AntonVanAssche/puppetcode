@@ -63,7 +63,7 @@ profile::emby::image: 'docker.io/emby/embyserver_arm64v8:4.10.0.2'
 profile::pihole::image: 'docker.io/pihole/pihole:2026.11.0'
 profile::transmission::image: 'lscr.io/linuxserver/transmission:version-4.1.5-r0'
 
-profile::grafana::version: '13.1.0'
+profile::grafana::version: '13.4.0'
 profile::prometheus::alertmanager::version: '0.35.1'
 profile::prometheus::node_exporter::version: '1.12.0'
 profile::prometheus::version: '3.17.0'
