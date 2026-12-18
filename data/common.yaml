@@ -59,6 +59,8 @@ profile::pihole::cnames:
   pihole.enormous.co.ck: enormous.co.ck
   transmission.enormous.co.ck: enormous.co.ck
 
+profile::pihole::image: 'docker.io/pihole/pihole:2026.11.0'
+
 profile::grafana::version: '13.1.0'
 profile::prometheus::alertmanager::version: '0.33.1'
 profile::prometheus::node_exporter::version: '1.12.0'
