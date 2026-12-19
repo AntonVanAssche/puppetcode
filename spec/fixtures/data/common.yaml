@@ -1,0 +1,46 @@
+---
+profile::base::firewall::allowed_services:
+  - 'ssh'
+profile::base::firewall::allowed_ports:
+  - '8080/tcp'
+profile::base::packages::install:
+  - 'curl'
+profile::base::packages::uninstall:
+  - 'nano'
+profile::base::packages::pinned:
+  - 'grafana'
+profile::base::sudo::base_specs:
+  - '%sudo ALL=(ALL) ALL'
+profile::base::sudo::nopasswd_specs:
+  - '%sudo ALL=(ALL) NOPASSWD: /usr/bin/systemctl reboot'
+profile::base::users::group: 'homer'
+profile::base::users::user: 'homer'
+profile::apache::servername: 'enormous.co.ck'
+profile::apache::reverse_proxy::servername: 'enormous.co.ck'
+profile::apache::reverse_proxy_emby::servername: 'emby.enormous.co.ck'
+profile::apache::reverse_proxy_grafana::servername: 'grafana.enormous.co.ck'
+profile::apache::reverse_proxy_transmission::servername: 'transmission.enormous.co.ck'
+profile::apache::reverse_proxy_wittimr::servername: 'enormous.co.ck'
+profile::apache::reverse_proxy_pihole::proxy_dest: 'marge.enormous.co.ck'
+profile::apache::reverse_proxy_pihole::servername: 'pihole.enormous.co.ck'
+profile::pihole::password: 'test-pihole-password'
+profile::grafana::version: '13.4.0'
+profile::prometheus::alertmanager::version: '0.35.1'
+profile::prometheus::alertmanager::discord_webhook_url: 'https://discord.example.invalid/api/webhooks/test'
+profile::prometheus::node_exporter::version: '1.13.1'
+profile::prometheus::version: '3.17.0'
+profile::prometheus::alertmanager_host: 'alertmanager.test.invalid'
+profile::prometheus::scrape_configs:
+  - job_name: 'test-node-exporter'
+    static_configs:
+      - targets:
+          - 'metrics.test.invalid:9100'
+profile::prometheus::alerts:
+  groups:
+    - name: 'TestAlerts'
+      rules:
+        - alert: 'TestHostDown'
+          expr: 'up == 0'
+          labels:
+            severity: 'test'
+profile::tailscale::authkey: 'test-auth-key'
