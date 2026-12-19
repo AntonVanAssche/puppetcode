@@ -31,8 +31,8 @@ while IFS= read -r package || [[ -n "${package}" ]]; do
         exit 1
     fi
 
-    if dpkg-query -W -f='${db:Status-Status}' "${package}" 2>/dev/null | grep -qx 'installed'; then
-        if ! /usr/bin/apt-mark showhold | grep -Fxq "${package}"; then
+    if grep -qx 'installed' < <(dpkg-query -W -f='${db:Status-Status}' "${package}" 2>/dev/null); then
+        if ! grep -Fxq "${package}" < <(/usr/bin/apt-mark showhold); then
             /usr/bin/apt-mark hold "${package}" >/dev/null
             newly_held+=("${package}")
         fi

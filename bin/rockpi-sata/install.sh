@@ -151,7 +151,7 @@ install_service() {
     fi
 
     info "Installing service file..."
-    cp -r /usr/bin/rockpi-sata/rockpi-sata.service "${SERVICE_FILE}"
+    install -m 644 "bin/rockpi-sata/${SERVICE_FILE}" "${SERVICE_FILE}"
 }
 
 enable_services() {
