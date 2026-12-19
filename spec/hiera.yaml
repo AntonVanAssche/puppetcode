@@ -1,0 +1,16 @@
+---
+version: 5
+defaults:
+  datadir: ..
+  data_hash: yaml_data
+hierarchy:
+  - name: "Test-only node overrides"
+    path: spec/fixtures/data/nodes/%{trusted.certname}.yaml
+  - name: "Test-only overrides"
+    path: spec/fixtures/data/common.yaml
+  - name: "Node-specific data"
+    paths:
+      - "data/nodes/%{trusted.certname}.yaml"
+      - "data/nodes/%{facts.networking.hostname}.yaml"
+  - name: "Common data"
+    path: data/common.yaml

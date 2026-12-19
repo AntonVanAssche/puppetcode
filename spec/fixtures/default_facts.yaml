@@ -1,0 +1,11 @@
+---
+domain: enormous.co.ck
+fqdn: homer.enormous.co.ck
+hostname: homer
+ipaddress: 192.0.2.1
+networking:
+  domain: enormous.co.ck
+  fqdn: homer.enormous.co.ck
+  hostname: homer
+  ip: 192.0.2.1
+service_provider: systemd

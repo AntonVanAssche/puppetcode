@@ -1,0 +1,4 @@
+--fail-on-warnings
+--relative
+--no-package_ensure-check
+--no-exec_idempotency-check

@@ -1,0 +1,19 @@
+---
+inherit_gem:
+  voxpupuli-test: rubocop.yml
+
+AllCops:
+  Exclude:
+    - modules/**/*
+    - vendor/**/*
+
+Layout/DotPosition:
+  Enabled: false
+Layout/LineLength:
+  Max: 200
+RSpec/EmptyLineAfterExample:
+  Enabled: false
+Style/TrailingCommaInArguments:
+  Enabled: false
+Style/WordArray:
+  Enabled: false

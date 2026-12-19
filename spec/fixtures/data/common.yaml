@@ -1,0 +1,21 @@
+---
+profile::base::firewall::allowed_services:
+  - 'ssh'
+profile::base::firewall::allowed_ports:
+  - '8080/tcp'
+profile::base::packages::install:
+  - 'curl'
+profile::base::packages::pinned:
+  - 'grafana'
+  - 'prometheus'
+profile::base::sudo::base_specs:
+  - '%sudo ALL=(ALL) ALL'
+profile::base::sudo::nopasswd_specs:
+  - '%sudo ALL=(ALL) NOPASSWD: /usr/bin/systemctl reboot'
+profile::base::users::group: 'homer'
+profile::base::users::user: 'homer'
+profile::apache::reverse_proxy_pihole::proxy_dest: 'marge.enormous.co.ck'
+profile::apache::reverse_proxy_pihole::servername: 'pihole.enormous.co.ck'
+profile::pihole::password: 'test-pihole-password'
+profile::prometheus::alertmanager::discord_webhook_url: 'https://discord.example.invalid/api/webhooks/test'
+profile::tailscale::authkey: 'test-auth-key'

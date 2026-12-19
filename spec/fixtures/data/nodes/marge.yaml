@@ -1,0 +1,3 @@
+---
+profile::base::users::group: 'homer'
+profile::base::users::user: 'homer'

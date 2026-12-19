@@ -1,0 +1,77 @@
+---
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  puppet:
+    name: Puppet static checks
+    runs-on: ubuntu-latest
+    env:
+      OPENVOX_GEM_VERSION: '~> 9.0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
+      - name: Run Puppet checks
+        run: bundle exec rake validate lint check rubocop
+
+  yaml-lint:
+    name: YAML lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint YAML files
+        uses: karancode/yamllint-github-action@fdef6bc189425ecc84cc4543b2674566c0827053
+        with:
+          yamllint_strict: true
+          yamllint_config_filepath: .yamllint
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint shell scripts
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38
+        with:
+          scandir: .
+          check_together: "yes"
+        env:
+          SHELLCHECK_OPTS: -x
+
+  rspec:
+    name: RSpec
+    runs-on: ubuntu-latest
+    env:
+      OPENVOX_GEM_VERSION: '~> 9.0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
+      - name: Install Puppet modules
+        run: bundle exec r10k puppetfile install --moduledir modules
+
+      - name: Run RSpec
+        run: bundle exec rake spec

@@ -68,3 +68,37 @@ profile::prometheus::alertmanager::discord_webhook_url: "https://discord.example
 Run `/usr/bin/os-upgrade.sh` manually to update Debian packages while
 temporarily holding packages listed in `/etc/puppetcode/pinned-packages`.
 The file is synchronized from `profile::base::packages::pinned` in Hiera.
+
+## Local validation with Podman
+
+Build the validation image from the repository root:
+
+```console
+podman build -t localhost/puppetcode-validation:latest .
+```
+
+Run the Puppet validation tasks:
+
+```console
+podman run --rm \
+    -v "$PWD:/workspace:Z" \
+    -w /workspace \
+    localhost/puppetcode-validation:latest \
+    bundle exec rake validate lint check rubocop
+```
+
+Install the Puppetfile modules into the mounted checkout, then run RSpec:
+
+```console
+podman run --rm \
+    -v "$PWD:/workspace:Z" \
+    -w /workspace \
+    localhost/puppetcode-validation:latest \
+    bundle exec r10k puppetfile install --moduledir modules
+
+podman run --rm \
+    -v "$PWD:/workspace:Z" \
+    -w /workspace \
+    localhost/puppetcode-validation:latest \
+    bundle exec rake spec
+```
