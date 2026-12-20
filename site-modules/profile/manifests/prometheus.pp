@@ -48,10 +48,6 @@ class profile::prometheus (
     ],
   }
 
-  file { '/etc/prometheus/alerts.yml':
-    ensure => absent,
-  }
-
   firewalld_port { 'prometheus':
     ensure   => present,
     zone     => 'public',

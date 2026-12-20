@@ -56,13 +56,6 @@ describe 'profile::prometheus' do
   }
 
   it {
-    is_expected.to contain_file('/etc/prometheus/alerts.yml')
-      .with(
-        ensure: 'absent',
-      )
-  }
-
-  it {
     is_expected.to contain_firewalld_port('prometheus')
       .with(
         ensure: 'present',
