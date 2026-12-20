@@ -1,3 +1,20 @@
+puppetcode (2.9.0-1) unstable; urgency=medium
+
+  * [ci] Run linting jobs on push events
+  * [ci] Run RSpec tests on push events
+  * [ci] Update used actions
+  * [ci] Add Containerfile for easy local testing
+  * [docs] Update README
+  * [docs] Add an AGENTS.md file
+  * [wittimr] Replace pre_condition by explicit include
+  * [transmission] Replace pre_condition by explicit include
+  * [samba] Make user/group a parameter
+  * [grafana] Replace pre_condition by explicit include
+  * [emby] Replace pre_condition by explicit include
+  * [pihole] Replace pre_condition by explicit include
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Sun, 20 Dec 2026 15:39:00 +0000
+
 puppetcode (2.8.1-1) unstable; urgency=medium
 
   * [base] Fix generation of the pinned package list
