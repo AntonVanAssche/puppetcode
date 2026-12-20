@@ -3,8 +3,6 @@
 require 'spec_helper'
 
 describe 'profile::grafana' do
-  let(:pre_condition) { 'include profile::apache' }
-
   it { is_expected.to compile.with_all_deps }
 
   it {
