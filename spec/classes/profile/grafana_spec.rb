@@ -29,7 +29,7 @@ describe 'profile::grafana' do
         },
         provisioning_dashboards: {
           'apiVersion' => 1,
-          'providors' => [
+          'providers' => [
             {
               'name' => 'dashboards',
               'orgId' => 1,

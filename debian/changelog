@@ -1,6 +1,7 @@
 puppetcode (2.9.1-1) unstable; urgency=medium
 
   * [prometheus] Remove /etc/prometheus/alerts.yml
+  * [grafana] Fix typo
 
  -- Anton Van Assche <vanasscheanton@gmail.com>  Sun, 20 Dec 2026 15:54:00 +0000
 
