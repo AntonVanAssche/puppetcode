@@ -14,6 +14,7 @@ class profile::transmission (
   Hash      $ports = { 'tcp' => ['9091', '51413'], 'udp' => ['51413'], },
 ) {
   include profile::podman
+  include profile::apache
   include profile::apache::reverse_proxy_transmission
 
   $user  = 'transmission'

@@ -1,15 +1,29 @@
 # @summary Configure Samba
 #
 # @example Basic usage.
-#   include profile::samba
+#   class { 'profile::samba':
+#     group => 'alice',
+#     user  => 'alice',
+#   }
 #
-class profile::samba {
+# @param group
+#   The group used for the Samba share.
+# @param user
+#   The user used for the Samba share.
+#
+class profile::samba (
+  String[1] $group,
+  String[1] $user,
+) {
+  ensure_resource('group', $group, { ensure => present })
+  ensure_resource('user', $user, { ensure => present })
+
   file { '/mnt/nas':
     ensure  => directory,
-    owner   => $facts['networking']['hostname'],
-    group   => $facts['networking']['hostname'],
+    owner   => $user,
+    group   => $group,
     mode    => '0755',
-    require => User[$facts['networking']['hostname']],
+    require => User[$user],
   }
 
   class { 'samba':

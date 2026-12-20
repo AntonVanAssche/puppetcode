@@ -14,6 +14,8 @@ class profile::apache::reverse_proxy_pihole (
   Stdlib::Fqdn $servername,
   String[1] $proxy_dest = 'localhost',
 ) {
+  include profile::apache
+
   apache::vhost { "${servername}_non-ssl":
     servername      => $servername,
     port            => 80,

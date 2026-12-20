@@ -9,6 +9,7 @@
 class profile::grafana (
   String[1] $version,
 ) {
+  include profile::apache
   include profile::apache::reverse_proxy_grafana
 
   class { 'grafana':

@@ -14,6 +14,9 @@ class profile::apache::reverse_proxy_transmission (
   Stdlib::Fqdn $servername,
   String[1]    $proxy_dest = 'localhost',
 ) {
+  include profile::apache
+  include profile::transmission
+
   apache::vhost { "${servername}_non-ssl":
     servername      => $servername,
     port            => 80,

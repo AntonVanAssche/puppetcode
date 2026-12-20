@@ -15,6 +15,7 @@ class profile::emby (
   Stdlib::Port $port  = 8096,
 ) {
   include profile::podman
+  include profile::apache
   include profile::apache::reverse_proxy_emby
 
   $user  = 'emby'
