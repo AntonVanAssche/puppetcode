@@ -3,8 +3,6 @@
 require 'spec_helper'
 
 describe 'profile::samba' do
-  let(:pre_condition) { 'include profile::base::users' }
-
   it { is_expected.to compile.with_all_deps }
 
   it { is_expected.to contain_file('/mnt/nas').with(ensure: 'directory', owner: 'homer', group: 'homer', mode: '0755') }

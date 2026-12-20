@@ -24,6 +24,8 @@ profile::apache::reverse_proxy_wittimr::servername: 'enormous.co.ck'
 profile::apache::reverse_proxy_pihole::proxy_dest: 'marge.enormous.co.ck'
 profile::apache::reverse_proxy_pihole::servername: 'pihole.enormous.co.ck'
 profile::pihole::password: 'test-pihole-password'
+profile::samba::group: "%{alias('profile::base::users::group')}"
+profile::samba::user: "%{alias('profile::base::users::user')}"
 profile::grafana::version: '13.4.0'
 profile::prometheus::alertmanager::version: '0.35.1'
 profile::prometheus::alertmanager::discord_webhook_url: 'https://discord.example.invalid/api/webhooks/test'
