@@ -5,6 +5,7 @@
 #
 class profile::wittimr {
   include profile::podman
+  include profile::apache
   include profile::apache::reverse_proxy_wittimr
 
   $_install_dir = '/opt/wittimr'

@@ -3,9 +3,9 @@
 require 'spec_helper'
 
 describe 'profile::apache::reverse_proxy_wittimr' do
-  let(:pre_condition) { 'include profile::apache' }
-
   it { is_expected.to compile.with_all_deps }
+
+  it { is_expected.to contain_class('profile::apache') }
 
   it {
     is_expected.to contain_apache__vhost('enormous.co.ck_ssl')
