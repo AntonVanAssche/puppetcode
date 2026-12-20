@@ -5,8 +5,6 @@ require 'spec_helper'
 describe 'profile::transmission' do
   include_context 'container account lookups'
 
-  let(:pre_condition) { 'include profile::apache' }
-
   it { is_expected.to compile.with_all_deps }
 
   it { is_expected.to contain_class('profile::podman') }
