@@ -49,11 +49,7 @@ class profile::prometheus (
   }
 
   file { '/etc/prometheus/alerts.yml':
-    ensure  => file,
-    owner   => $user,
-    group   => $group,
-    mode    => '0644',
-    content => 'puppet:///modules/profile/prometheus/alerts.yml',
+    ensure => absent,
   }
 
   firewalld_port { 'prometheus':

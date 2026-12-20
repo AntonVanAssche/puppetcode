@@ -58,11 +58,7 @@ describe 'profile::prometheus' do
   it {
     is_expected.to contain_file('/etc/prometheus/alerts.yml')
       .with(
-        ensure: 'file',
-        owner: 'prometheus',
-        group: 'prometheus',
-        mode: '0644',
-        content: 'puppet:///modules/profile/prometheus/alerts.yml',
+        ensure: 'absent',
       )
   }
 
