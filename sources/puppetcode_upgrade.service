@@ -4,4 +4,4 @@ Wants=puppetcode_upgrade.timer
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/puppetcode.sh -u
+ExecStart=/usr/bin/flock -x /run/puppetcode-operation.lock /usr/bin/puppetcode.sh -u
