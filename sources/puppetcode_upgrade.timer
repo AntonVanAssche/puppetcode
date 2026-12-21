@@ -2,7 +2,7 @@
 Description=Timer to Run Puppet Code Upgrade Daily
 
 [Timer]
-OnCalendar=daily
+OnCalendar=hourly
 Persistent=true
 
 [Install]
