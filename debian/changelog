@@ -1,3 +1,11 @@
+puppetcode (2.10.0-1) unstable; urgency=medium
+
+  * [pihole] Update tag to v2026.12.0
+  * [puppetcode.sh] Check for Puppet code upgrades hourly
+  * [puppetcode.sh] Prevent concurrent Puppet operations
+
+ -- Anton Van Assche <vanasscheanton@gmail.com>  Wed, 23 Dec 2026 00:19:00 +0000
+
 puppetcode (2.9.2-1) unstable; urgency=medium
 
   * [prometheus] Remove obsolete file resource
