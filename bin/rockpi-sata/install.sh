@@ -1,176 +1,203 @@
 #!/usr/bin/env bash
 
-set -o errexit  # Abort on nonzero exit code.
-set -o noglob   # Disable globbing.
-set +o xtrace   # Disable debug mode.
-set -o pipefail # Don't hide errors within pipes.
+set -o errexit
+set -o nounset
+set -o pipefail
 
-# Colors
-readonly RED=$'\033[0;31m'
-readonly GREEN=$'\033[0;32m'
-readonly YELLOW=$'\033[0;33m'
-readonly BLUE=$'\033[0;34m'
-
-# Reset color
-readonly NC=$'\033[0m'
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+readonly SCRIPTS_DIR="/usr/bin/rockpi-sata"
+readonly SERVICE_FILE="/lib/systemd/system/rockpi-sata.service"
+readonly VENV_DIR="/usr/share/rockpi-sata/venv"
+readonly BACKUP_ROOT="/var/backups/rockpi-sata"
+BACKUP_DIR=""
+BOOT_CONFIG=""
 
 error() {
-    printf '%s' "${RED}Error: ${1}${NC}" >&2
-    printf '\n'
+    printf 'Error: %s\n' "$1" >&2
     exit 1
 }
 
 info() {
-    printf '%s' "${BLUE}Info: ${1}${NC}"
-    printf '\n'
+    printf 'Info: %s\n' "$1"
 }
 
-success() {
-    printf '%s' "${GREEN}Success: ${1}${NC}"
-    printf '\n'
-}
-
-warning() {
-    printf '%s' "${YELLOW}Warning: ${1}${NC}"
-    printf '\n'
-}
-
-[[ "${UID}" -eq 0 ]] || \
-    error "Root privileges are required to run this."
-
-[[ -f "/etc/os-release" ]] || \
-    error "This script only supports Linux distributions using systemd."
+[[ "${EUID}" -eq 0 ]] || error "Root privileges are required to run this."
+[[ -f /etc/os-release ]] || error "This installer requires a systemd-based Linux distribution."
 
 . /etc/os-release
 
 case "${ID}" in
-    debian|ubuntu)
-        info "${ID} detected, which is supported."
+    debian|raspbian|ubuntu)
+        info "${ID} detected."
         ;;
     *)
-        error "${ID} detected, which is not supported."
+        error "${ID} is not supported."
         ;;
 esac
 
-pip_fixpath() {
-    path="/usr/local/lib/python$(python3 -V | cut -c8-10)/dist-packages"
-    if [ ! -d "${path}" ]; then
-        mkdir -p "${path}"
+check_sata_mounts() {
+    local mounts
+    mounts="$(python3 - <<'PY'
+import json
+import re
+import subprocess
+
+devices = json.loads(subprocess.check_output([
+    'lsblk', '--json', '--paths', '--output', 'NAME,MOUNTPOINTS'
+]))['blockdevices']
+mounted = set()
+
+
+def visit(device, sata_device=False):
+    name = device['name']
+    sata_device = sata_device or re.fullmatch(r'/dev/sd[a-d]', name) is not None
+    if sata_device:
+        for mountpoint in device.get('mountpoints') or []:
+            if mountpoint:
+                mounted.add(f'{name} mounted at {mountpoint}')
+    for child in device.get('children') or []:
+        visit(child, sata_device)
+
+
+for device in devices:
+    visit(device)
+
+print('\n'.join(sorted(mounted)))
+PY
+)"
+
+    [[ -z "${mounts}" ]] || error \
+        "Unmount SATA disks before upgrading; stopping the service powers off the SATA ports:
+${mounts}"
+}
+
+find_boot_config() {
+    if [[ -f /boot/firmware/config.txt ]]; then
+        printf '%s\n' /boot/firmware/config.txt
+    elif [[ -f /boot/config.txt ]]; then
+        printf '%s\n' /boot/config.txt
+    else
+        error "Could not find the Raspberry Pi config.txt."
     fi
 }
 
-pip_clean() {
-    local -a PACKAGES=(
-        Adafruit-GPIO
-        Adafruit-PureIO
-        Adafruit-SSD1306
-    )
+backup_previous_install() {
+    local timestamp
 
-    for package in "${PACKAGES[@]}"; do
-        if pip3 list 2> /dev/null | grep "${package}" > /dev/null; then
-            sudo -H pip3 uninstall "${package}" -y
-        fi
-    done
+    timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+    install -d -m 0700 "${BACKUP_ROOT}"
+    BACKUP_DIR="$(mktemp -d "${BACKUP_ROOT}/upgrade-${timestamp}.XXXXXX")"
+    install -d -m 0700 \
+        "${BACKUP_DIR}/usr/bin" \
+        "${BACKUP_DIR}/lib/systemd/system"
+
+    if [[ -d "${SCRIPTS_DIR}" ]]; then
+        cp -a "${SCRIPTS_DIR}" "${BACKUP_DIR}/usr/bin/"
+    else
+        touch "${BACKUP_DIR}/scripts-missing"
+    fi
+
+    if [[ -f "${SERVICE_FILE}" ]]; then
+        cp -a "${SERVICE_FILE}" "${BACKUP_DIR}/lib/systemd/system/"
+    else
+        touch "${BACKUP_DIR}/service-missing"
+    fi
+
+    cp -a "${BOOT_CONFIG}" "${BACKUP_DIR}/boot-config.txt"
+    printf '%s\n' "${BOOT_CONFIG}" > "${BACKUP_DIR}/boot-config.path"
+    if systemctl is-active --quiet rockpi-sata.service; then
+        touch "${BACKUP_DIR}/service-active"
+    fi
+    if systemctl is-enabled --quiet rockpi-sata.service; then
+        touch "${BACKUP_DIR}/service-enabled"
+    fi
+
+    printf '%s\n' "${BACKUP_DIR}" > "${BACKUP_ROOT}/latest.tmp"
+    mv "${BACKUP_ROOT}/latest.tmp" "${BACKUP_ROOT}/latest"
+    info "Saved rollback files to ${BACKUP_DIR}."
 }
 
-pip_install() {
-    pip_fixpath
-    pip_clean
+install_dependencies() {
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+        python3-libgpiod \
+        python3-pil \
+        python3-venv
 
-    TEMP_ZIP="$(mktemp)"
-    TEMP_DIR="$(mktemp -d)"
-    curl -sL "${SSD1306}" -o "${TEMP_ZIP}"
-    unzip "${TEMP_ZIP}" -d "${TEMP_DIR}" > /dev/null
-    cd "${TEMP_DIR}/Adafruit_SSD1306-v1.6.2"
-    python3 setup.py install && cd -
-    rm -rf "${TEMP_ZIP}" "${TEMP_DIR}"
+    python3 -m venv --system-site-packages "${VENV_DIR}"
+    "${VENV_DIR}/bin/python3" -m pip install --upgrade pip
+    "${VENV_DIR}/bin/python3" -m pip install --upgrade \
+        --requirement "${SCRIPT_DIR}/usr/bin/rockpi-sata/requirements.txt"
 }
 
-dtb_enable() {
-    python3 /usr/bin/rockpi-sata/misc.py open_w1_i2c
-}
-
-check_pkgs() {
-    local -a PACKAGES=(
-        python3-rpi.gpio
-        python3-setuptools
-        python3-pip
-        python3-pil
-        python3-spidev
-        pigpio
-        python3-pigpio
-    )
-    local NEED_INSTALL=()
-
-    for package in "${PACKAGES[@]}"; do
-        if apt list --installed 2> /dev/null | grep "${package}" > /dev/null; then
-            info "${package} is installed."
-        else
-            NEED_INSTALL+=("$package")
-        fi
-    done
-
-    if [ ${#NEED_INSTALL[@]} -gt 0 ]; then
-        info "Installing missing packages..."
-        apt update
-        apt install -y "${NEED_INSTALL[@]}"
+stop_existing_service() {
+    if systemctl is-active --quiet rockpi-sata.service; then
+        info "Stopping the existing service."
+        systemctl stop rockpi-sata.service
     fi
 }
 
 install_scripts() {
-    local SCRIPTS_DIR="/usr/bin/rockpi-sata"
+    local script
+    local font
 
-    if [ -d "${SCRIPTS_DIR}" ]; then
-        info "Scripts directory already exists."
-        return
-    fi
+    for script in fan main misc oled; do
+        install -D -m 0644 \
+            "${SCRIPT_DIR}/usr/bin/rockpi-sata/${script}.py" \
+            "${SCRIPTS_DIR}/${script}.py"
+    done
 
-    info "Installing scripts..."
-    install -m 0644 usr/bin/rockpi-sata/{fan,main,misc,oled}.py "${SCRIPTS_DIR}/"
-    install -m 0644 usr/bin/rockpi-sata/fonts/*.ttf "${SCRIPTS_DIR}/fonts/"
+    install -D -m 0644 \
+        "${SCRIPT_DIR}/usr/bin/rockpi-sata/requirements.txt" \
+        "${SCRIPTS_DIR}/requirements.txt"
+
+    for font in "${SCRIPT_DIR}"/usr/bin/rockpi-sata/fonts/*.ttf; do
+        install -D -m 0644 "${font}" "${SCRIPTS_DIR}/fonts/$(basename "${font}")"
+    done
+
+    install -D -m 0644 \
+        "${SCRIPT_DIR}/usr/bin/rockpi-sata/env/rpi4.env" \
+        "${SCRIPTS_DIR}/env/rpi4.env"
 }
 
 install_config() {
-    local CONFIG_FILE="/etc/rockpi-sata.conf"
-
-    if [ -f "${CONFIG_FILE}" ]; then
-        info "Config file already exists."
-        return
+    if [[ ! -f /etc/rockpi-sata.conf ]]; then
+        info "Installing default configuration."
+        install -m 0644 "${SCRIPT_DIR}/etc/rockpi-sata.conf" /etc/rockpi-sata.conf
+    else
+        info "Keeping existing /etc/rockpi-sata.conf."
     fi
 
-    info "Installing config file..."
-    install -m 644 /usr/bin/rockpi-sata/rockpi-sata.conf "${CONFIG_FILE}"
+    if [[ ! -f /etc/rockpi-sata.env ]]; then
+        info "Installing Raspberry Pi 4 GPIO configuration."
+        install -m 0644 \
+            "${SCRIPT_DIR}/usr/bin/rockpi-sata/env/rpi4.env" \
+            /etc/rockpi-sata.env
+    else
+        info "Keeping existing /etc/rockpi-sata.env."
+    fi
 }
 
 install_service() {
-    local SERVICE_FILE="/lib/systemd/system/rockpi-sata.service"
-
-    if [ -f "${SERVICE_FILE}" ]; then
-        info "Service file already exists."
-        return
-    fi
-
-    info "Installing service file..."
-    install -m 644 "bin/rockpi-sata/${SERVICE_FILE}" "${SERVICE_FILE}"
-}
-
-enable_services() {
+    install -D -m 0644 \
+        "${SCRIPT_DIR}/lib/systemd/system/rockpi-sata.service" \
+        "${SERVICE_FILE}"
     systemctl daemon-reload
-
-    systemctl enable --now rockpi-sata.service
-    systemctl enable --now pigpiod.service
+    systemctl enable rockpi-sata.service
 }
-
 
 main() {
-    check_pkgs
-    pip_install
+    check_sata_mounts
+    BOOT_CONFIG="$(find_boot_config)"
+    backup_previous_install
+    install_dependencies
+    stop_existing_service
     install_scripts
     install_config
     install_service
-    dtb_enable
-    enable_services
-    success "Installation completed."
+    python3 "${SCRIPTS_DIR}/misc.py" open_w1_i2c
+    info "Installation is ready. Reboot to apply the Raspberry Pi OS overlays."
 }
 
-main "${@}"
+main "$@"
