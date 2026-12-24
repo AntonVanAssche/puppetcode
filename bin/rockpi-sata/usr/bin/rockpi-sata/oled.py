@@ -1,10 +1,15 @@
 #!/usr/bin/python3
+import os
 import time
-import misc
-import Adafruit_SSD1306
+import adafruit_ssd1306
+import board
+import busio
+import digitalio
 from PIL import Image
 from PIL import ImageDraw
 from PIL import ImageFont
+
+import misc
 
 font = {
     '10': ImageFont.truetype('fonts/DejaVuSansMono-Bold.ttf', 10),
@@ -13,23 +18,21 @@ font = {
     '14': ImageFont.truetype('fonts/DejaVuSansMono-Bold.ttf', 14),
 }
 
-misc.set_mode(23, 0)
-time.sleep(0.2)
-misc.set_mode(23, 1)
-
 
 def disp_init():
-    disp = Adafruit_SSD1306.SSD1306_128_32(rst=None)
-    [getattr(disp, x)() for x in ('begin', 'clear', 'display')]
+    reset = getattr(board.pin, os.environ['OLED_RESET'])
+    scl = getattr(board.pin, os.environ['SCL'])
+    sda = getattr(board.pin, os.environ['SDA'])
+    i2c = busio.I2C(scl, sda)
+    disp = adafruit_ssd1306.SSD1306_I2C(
+        128, 32, i2c, reset=digitalio.DigitalInOut(reset)
+    )
+    disp.fill(0)
+    disp.show()
     return disp
 
 
-try:
-    disp = disp_init()
-except Exception:
-    misc.open_w1_i2c()
-    time.sleep(0.2)
-    disp = disp_init()
+disp = disp_init()
 
 image = Image.new('1', (disp.width, disp.height))
 draw = ImageDraw.Draw(image)
@@ -38,7 +41,7 @@ draw = ImageDraw.Draw(image)
 def disp_show():
     im = image.rotate(180) if misc.conf['oled']['rotate'] else image
     disp.image(im)
-    disp.display()
+    disp.write_framebuf()
     draw.rectangle((0, 0, disp.width, disp.height), outline=0, fill=0)
 
 

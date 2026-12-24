@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
+import queue
 import sys
+import threading
+import traceback
+
 import fan
 import misc
+
 try:
     import oled
-    top_board = 1
+    top_board = True
 except Exception:
-    top_board = 0
+    traceback.print_exc()
+    top_board = False
 
-import multiprocessing as mp
-
-q = mp.Queue()
-lock = mp.Lock()
+q = queue.Queue()
+lock = threading.Lock()
 
 action = {
     'none': lambda: 'nothing',
@@ -29,33 +33,36 @@ def receive_key(q):
 
 
 def main():
-    if sys.argv[-1] == 'on':
-        if top_board:
-            oled.welcome()
-        misc.disk_turn_on()
-    elif sys.argv[-1] == 'off':
-        if top_board:
-            fan.turn_off()
-            oled.goodbye()
+    if len(sys.argv) > 1 and sys.argv[-1] == 'off':
         misc.disk_turn_off()
-        exit(0)
+        return
+
+    misc.disk_turn_on()
+    if top_board:
+        oled.welcome()
+
+    stop_event = threading.Event()
+    threads = []
+
+    if top_board:
+        threads.extend([
+            threading.Thread(target=receive_key, args=(q,), daemon=True),
+            threading.Thread(target=misc.watch_key, args=(q,), daemon=True),
+            threading.Thread(target=oled.auto_slider, args=(lock,), daemon=True),
+        ])
+
+    try:
+        for thread in threads:
+            thread.start()
+        fan.running(stop_event)
+    except KeyboardInterrupt:
+        if top_board:
+            oled.goodbye()
+    finally:
+        stop_event.set()
+        fan.turn_off()
+        misc.disk_turn_off()
 
 
 if __name__ == '__main__':
     main()
-
-    if top_board:
-        p0 = mp.Process(target=receive_key, args=(q,))
-        p1 = mp.Process(target=misc.watch_key, args=(q,))
-        p2 = mp.Process(target=oled.auto_slider, args=(lock,))
-        p3 = mp.Process(target=fan.running)
-
-        p0.start()
-        p1.start()
-        p2.start()
-        p3.start()
-        p3.join()
-    else:
-        p3 = mp.Process(target=fan.running)
-        p3.start()
-        p3.join()
