@@ -1,23 +1,16 @@
 #!/usr/bin/env python3
 import re
 import os
+import shutil
+import socket
 import subprocess
 import time
 import multiprocessing as mp
 from collections import defaultdict
 from configparser import ConfigParser
+from pathlib import Path
 
 import gpiod
-
-cmds = {
-    'blk': "lsblk | awk '{print $1}'",
-    'up': "echo Uptime: `uptime | sed 's/.*up \\([^,]*\\), .*/\\1/'`",
-    'temp': "cat /sys/class/thermal/thermal_zone0/temp",
-    'ip': "hostname -I | awk '{printf \"IP %s\", $1}'",
-    'cpu': "uptime | awk '{printf \"CPU Load: %.2f\", $(NF-2)}'",
-    'men': "free -m | awk 'NR==2{printf \"Mem: %s/%sMB\", $3,$2}'",
-    'disk': "df -h | awk '$NF==\"/\"{printf \"Disk: %d/%dGB %s\", $3,$2,$5}'"
-}
 
 GPIOD_V2 = hasattr(gpiod, 'LineSettings')
 SATA_CHIP = None
@@ -151,46 +144,78 @@ def disk_turn_off():
     _release_sata_lines()
 
 
-def check_output(cmd):
-    return subprocess.check_output(cmd, shell=True).decode().strip()
-
-
 def check_call(cmd):
-    return subprocess.check_call(cmd, shell=True)
+    return subprocess.check_call([cmd])
 
 
 def wait_blk(t1=10):
-    t = 0
-    while t <= t1:
-        try:
-            check_call('lsblk /dev/sda > /dev/null 2>&1')
-            check_call('lsblk /dev/sdb > /dev/null 2>&1')
-            check_call('lsblk /dev/sdc > /dev/null 2>&1')
-            check_call('lsblk /dev/sdd > /dev/null 2>&1')
-        except Exception:
-            time.sleep(0.1)
-            t += 0.1
-            continue
-        else:
-            time.sleep(0.5)
-            break
+    deadline = time.monotonic() + t1
+    disks = [Path('/sys/block') / f'sd{letter}' for letter in 'abcd']
+    while not all(disk.exists() for disk in disks):
+        if time.monotonic() >= deadline:
+            return
+        time.sleep(0.1)
+    time.sleep(0.5)
 
 
 def get_blk():
-    return check_output(cmds['blk']).strip().split('\n')
+    devices = []
+    for disk in sorted(Path('/sys/block').glob('sd[a-d]')):
+        devices.append(disk.name)
+        devices.extend(
+            partition.name
+            for partition in sorted(disk.iterdir())
+            if (partition / 'partition').is_file()
+        )
+    return devices
 
 
-def get_info(s):
-    return check_output(cmds[s])
+def get_info(key):
+    if key == 'up':
+        uptime_seconds = int(float(Path('/proc/uptime').read_text().split()[0]))
+        days, remainder = divmod(uptime_seconds, 86400)
+        hours, remainder = divmod(remainder, 3600)
+        minutes = remainder // 60
+        if days:
+            duration = f'{days} day{"s" if days != 1 else ""}'
+        elif hours:
+            duration = f'{hours}:{minutes:02d}'
+        else:
+            duration = f'{minutes} min'
+        return f'Uptime: {duration}'
+
+    if key == 'ip':
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as connection:
+                connection.connect(('1.1.1.1', 53))
+                address = connection.getsockname()[0]
+            return f'IP {address}'
+        except OSError:
+            return 'IP unavailable'
+
+    if key == 'cpu':
+        return f'CPU Load: {os.getloadavg()[0]:.2f}'
+
+    if key == 'men':
+        memory = {}
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            name, value = line.split(':', maxsplit=1)
+            if name in ('MemTotal', 'MemAvailable'):
+                memory[name] = int(value.split()[0])
+        used_mb = (memory['MemTotal'] - memory['MemAvailable']) // 1024
+        total_mb = memory['MemTotal'] // 1024
+        return f'Mem: {used_mb}/{total_mb}MB'
+
+    raise ValueError(f'Unknown system information key: {key}')
 
 
 def get_cpu_temp():
-    t = float(get_info('temp')) / 1000
+    temp = float(
+        Path('/sys/class/thermal/thermal_zone0/temp').read_text().strip()
+    ) / 1000
     if conf['oled']['f-temp']:
-        temp = "CPU Temp: {:.0f}°F".format(t * 1.8 + 32)
-    else:
-        temp = "CPU Temp: {:.1f}°C".format(t)
-    return temp
+        return 'CPU Temp: {:.0f}°F'.format(temp * 1.8 + 32)
+    return 'CPU Temp: {:.1f}°C'.format(temp)
 
 
 def read_conf():
@@ -249,12 +274,21 @@ def get_disk_info(cache=None):
     if cache is None:
         cache = DISK_INFO_CACHE
     if not cache.get('time') or time.time() - cache['time'] > 30:
-        info = {}
-        cmd = "df -h | awk '$NF==\"/\"{printf \"%s\", $5}'"
-        info['root'] = check_output(cmd)
-        for x in conf['disk']:
-            cmd = "df -Bg | awk '$1==\"/dev/{}\" {{printf \"%s\", $5}}'".format(x)
-            info[x] = check_output(cmd)
+        mounts = {}
+        for line in Path('/proc/mounts').read_text().splitlines():
+            source, mountpoint, *_ = line.split()
+            mounts[source] = mountpoint.replace('\\040', ' ')
+
+        root = shutil.disk_usage('/')
+        info = {'root': f'{root.used * 100 // root.total}%'}
+        for disk in conf['disk']:
+            mountpoint = mounts.get(f'/dev/{disk}')
+            if mountpoint:
+                usage = shutil.disk_usage(mountpoint)
+                info[disk] = f'{usage.used * 100 // usage.total}%'
+            else:
+                info[disk] = ''
+
         cache['info'] = list(zip(*info.items()))
         cache['time'] = time.time()
 
