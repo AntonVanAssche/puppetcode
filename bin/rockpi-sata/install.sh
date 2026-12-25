@@ -9,9 +9,6 @@ readonly SCRIPT_DIR
 readonly SCRIPTS_DIR="/usr/bin/rockpi-sata"
 readonly SERVICE_FILE="/lib/systemd/system/rockpi-sata.service"
 readonly VENV_DIR="/usr/share/rockpi-sata/venv"
-readonly BACKUP_ROOT="/var/backups/rockpi-sata"
-BACKUP_DIR=""
-BOOT_CONFIG=""
 
 error() {
     printf 'Error: %s\n' "$1" >&2
@@ -70,52 +67,6 @@ PY
     [[ -z "${mounts}" ]] || error \
         "Unmount SATA disks before upgrading; stopping the service powers off the SATA ports:
 ${mounts}"
-}
-
-find_boot_config() {
-    if [[ -f /boot/firmware/config.txt ]]; then
-        printf '%s\n' /boot/firmware/config.txt
-    elif [[ -f /boot/config.txt ]]; then
-        printf '%s\n' /boot/config.txt
-    else
-        error "Could not find the Raspberry Pi config.txt."
-    fi
-}
-
-backup_previous_install() {
-    local timestamp
-
-    timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-    install -d -m 0700 "${BACKUP_ROOT}"
-    BACKUP_DIR="$(mktemp -d "${BACKUP_ROOT}/upgrade-${timestamp}.XXXXXX")"
-    install -d -m 0700 \
-        "${BACKUP_DIR}/usr/bin" \
-        "${BACKUP_DIR}/lib/systemd/system"
-
-    if [[ -d "${SCRIPTS_DIR}" ]]; then
-        cp -a "${SCRIPTS_DIR}" "${BACKUP_DIR}/usr/bin/"
-    else
-        touch "${BACKUP_DIR}/scripts-missing"
-    fi
-
-    if [[ -f "${SERVICE_FILE}" ]]; then
-        cp -a "${SERVICE_FILE}" "${BACKUP_DIR}/lib/systemd/system/"
-    else
-        touch "${BACKUP_DIR}/service-missing"
-    fi
-
-    cp -a "${BOOT_CONFIG}" "${BACKUP_DIR}/boot-config.txt"
-    printf '%s\n' "${BOOT_CONFIG}" > "${BACKUP_DIR}/boot-config.path"
-    if systemctl is-active --quiet rockpi-sata.service; then
-        touch "${BACKUP_DIR}/service-active"
-    fi
-    if systemctl is-enabled --quiet rockpi-sata.service; then
-        touch "${BACKUP_DIR}/service-enabled"
-    fi
-
-    printf '%s\n' "${BACKUP_DIR}" > "${BACKUP_ROOT}/latest.tmp"
-    mv "${BACKUP_ROOT}/latest.tmp" "${BACKUP_ROOT}/latest"
-    info "Saved rollback files to ${BACKUP_DIR}."
 }
 
 install_dependencies() {
@@ -189,8 +140,6 @@ install_service() {
 
 main() {
     check_sata_mounts
-    BOOT_CONFIG="$(find_boot_config)"
-    backup_previous_install
     install_dependencies
     stop_existing_service
     install_scripts
