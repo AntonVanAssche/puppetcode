@@ -90,26 +90,37 @@ stop_existing_service() {
 }
 
 install_scripts() {
-    local script
-    local font
+    local source_dir="${SCRIPT_DIR}/usr/bin/rockpi-sata"
+    local package
+    local source_file
 
-    for script in config fan main misc oled; do
-        install -D -m 0644 \
-            "${SCRIPT_DIR}/usr/bin/rockpi-sata/${script}.py" \
-            "${SCRIPTS_DIR}/${script}.py"
+    install -d -m 0755 "${SCRIPTS_DIR}"
+    for source_file in main.py requirements.txt; do
+        install -D -m 0644 "${source_dir}/${source_file}" "${SCRIPTS_DIR}/${source_file}"
     done
 
-    install -D -m 0644 \
-        "${SCRIPT_DIR}/usr/bin/rockpi-sata/requirements.txt" \
-        "${SCRIPTS_DIR}/requirements.txt"
-
-    for font in "${SCRIPT_DIR}"/usr/bin/rockpi-sata/fonts/*.ttf; do
-        install -D -m 0644 "${font}" "${SCRIPTS_DIR}/fonts/$(basename "${font}")"
+    for package in config hardware system; do
+        install -d -m 0755 "${SCRIPTS_DIR}/${package}"
+        while IFS= read -r -d '' source_file; do
+            local relative_path="${source_file#"${source_dir}/"}"
+            install -D -m 0644 "${source_file}" "${SCRIPTS_DIR}/${relative_path}"
+        done < <(find "${source_dir}/${package}" -type f -name '*.py' -print0)
     done
 
+    # Remove obsolete flat-module files from installations upgraded in place.
+    for f in config.py fan.py misc.py oled.py; do
+        rm -f -- "${SCRIPTS_DIR}/${f}"
+    done
+
+    if [[ -d "${source_dir}/fonts" ]]; then
+        while IFS= read -r -d '' source_file; do
+            install -D -m 0644 "${source_file}" \
+                "${SCRIPTS_DIR}/fonts/$(basename "${source_file}")"
+        done < <(find "${source_dir}/fonts" -type f -name '*.ttf' -print0)
+    fi
+
     install -D -m 0644 \
-        "${SCRIPT_DIR}/usr/bin/rockpi-sata/env/rpi4.env" \
-        "${SCRIPTS_DIR}/env/rpi4.env"
+        "${source_dir}/env/rpi4.env" "${SCRIPTS_DIR}/env/rpi4.env"
 }
 
 install_config() {
@@ -145,7 +156,8 @@ main() {
     install_scripts
     install_config
     install_service
-    python3 "${SCRIPTS_DIR}/misc.py" open_w1_i2c
+    PYTHONPATH="${SCRIPTS_DIR}" python3 -c \
+        'from system.boot_config import enable_required_overlays; enable_required_overlays()'
     info "Installation is ready. Reboot to apply the Raspberry Pi OS overlays."
 }
 
