@@ -93,7 +93,7 @@ install_scripts() {
     local script
     local font
 
-    for script in fan main misc oled; do
+    for script in config fan main misc oled; do
         install -D -m 0644 \
             "${SCRIPT_DIR}/usr/bin/rockpi-sata/${script}.py" \
             "${SCRIPTS_DIR}/${script}.py"
