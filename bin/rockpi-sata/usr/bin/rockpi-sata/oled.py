@@ -107,8 +107,11 @@ def slider(lock):
 
 
 def auto_slider(lock):
-    while misc.conf['slider']['auto']:
-        slider(lock)
-        misc.slider_sleep()
-    else:
-        slider(lock)
+    slider(lock)
+    while True:
+        if misc.conf['slider']['auto']:
+            misc.slider_sleep()
+            if misc.conf['slider']['auto']:
+                slider(lock)
+        else:
+            time.sleep(0.2)

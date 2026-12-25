@@ -73,8 +73,10 @@ def get_dc():
     if not misc.conf['run'].value:
         return 0.999
 
-    if time.time() - cache['time'] > 60:
+    generation = misc.conf['generation']
+    if generation != cache.get('generation') or time.time() - cache['time'] > 60:
         cache['time'] = time.time()
+        cache['generation'] = generation
         cache['dc'] = misc.fan_temp2dc(read_temp())
 
     return cache['dc']
