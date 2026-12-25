@@ -44,12 +44,18 @@ class OledConfig:
 
 
 @dataclass(frozen=True)
+class MountConfig:
+    paths: tuple[str, ...] = ("/",)
+
+
+@dataclass(frozen=True)
 class Config:
     fan: FanConfig
     key: KeyConfig
     time: TimeConfig
     slider: SliderConfig
     oled: OledConfig
+    mounts: MountConfig
 
 
 def load_config(filename: Path = CONFIG_FILE) -> Config:
@@ -80,6 +86,13 @@ def load_config(filename: Path = CONFIG_FILE) -> Config:
             rotate=parser.getboolean("oled", "rotate", fallback=False),
             f_temp=parser.getboolean("oled", "f-temp", fallback=False),
         ),
+        mounts=MountConfig(
+            paths=tuple(
+                dict.fromkeys(
+                    path.strip() for path in parser.get("mounts", "paths", fallback="/").split(",") if path.strip()
+                )
+            ),
+        ),
     )
     validate_config(config)
     return config
@@ -87,6 +100,13 @@ def load_config(filename: Path = CONFIG_FILE) -> Config:
 
 def validate_config(config: Config) -> None:
     fan = config.fan
+    if not config.mounts.paths:
+        raise ValueError("At least one mount path must be configured")
+    for path in config.mounts.paths:
+        if not path.startswith("/"):
+            raise ValueError(f"Mount paths must be absolute: {path!r}")
+        if "\x00" in path:
+            raise ValueError("Mount paths must not contain NUL characters")
     if not fan.lv0 <= fan.lv1 <= fan.lv2 <= fan.lv3:
         raise ValueError("Fan thresholds must be in ascending order")
     for action in (config.key.click, config.key.twice, config.key.press):

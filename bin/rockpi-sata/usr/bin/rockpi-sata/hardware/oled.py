@@ -51,28 +51,40 @@ class OledDisplay:
         time.sleep(2)
         self._show()
 
-    def _disk_page(self):
-        keys, values = metrics.get_disk_info(self.state)
-        text1 = "Disk: {} {}".format(keys[0], values[0])
-        if len(keys) == 5:
-            text2 = "{} {}  {} {}".format(keys[1], values[1], keys[2], values[2])
-            text3 = "{} {}  {} {}".format(keys[3], values[3], keys[4], values[4])
-            return [
-                {"xy": (0, -2), "text": text1, "fill": 255, "font": self.font[11]},
-                {"xy": (0, 10), "text": text2, "fill": 255, "font": self.font[11]},
-                {"xy": (0, 21), "text": text3, "fill": 255, "font": self.font[11]},
+    def _disk_pages(self, config):
+        rows = metrics.get_disk_info(config)
+        # Three compact rows fit on the 128x32 display. More mountpoints
+        # automatically become additional pages in the normal page rotation.
+        pages = []
+        for offset in range(0, len(rows), 3):
+            page_rows = rows[offset : offset + 3]
+            page = []
+            for index, (mountpoint, usage) in enumerate(page_rows):
+                y = (-2, 10, 21)[index]
+                label = f"{mountpoint}: {usage}"
+                page.append(
+                    {
+                        "xy": (0, y),
+                        "text": label,
+                        "fill": 255,
+                        "font": self.font[11],
+                    }
+                )
+            pages.append(page)
+        return pages or [
+            [
+                {
+                    "xy": (0, 2),
+                    "text": "No mountpoints",
+                    "fill": 255,
+                    "font": self.font[12],
+                }
             ]
-        if len(keys) == 3:
-            text2 = "{} {}  {} {}".format(keys[1], values[1], keys[2], values[2])
-            return [
-                {"xy": (0, 2), "text": text1, "fill": 255, "font": self.font[12]},
-                {"xy": (0, 18), "text": text2, "fill": 255, "font": self.font[12]},
-            ]
-        return [{"xy": (0, 2), "text": text1, "fill": 255, "font": self.font[14]}]
+        ]
 
     def _pages(self):
         config = self.config_provider()
-        return {
+        pages = {
             0: [
                 {"xy": (0, -2), "text": metrics.get_info("up"), "fill": 255, "font": self.font[11]},
                 {"xy": (0, 10), "text": metrics.get_cpu_temp(config), "fill": 255, "font": self.font[11]},
@@ -82,8 +94,10 @@ class OledDisplay:
                 {"xy": (0, 2), "text": metrics.get_info("cpu"), "fill": 255, "font": self.font[12]},
                 {"xy": (0, 18), "text": metrics.get_info("men"), "fill": 255, "font": self.font[12]},
             ],
-            2: self._disk_page(),
         }
+        for index, page in enumerate(self._disk_pages(config), start=2):
+            pages[index] = page
+        return pages
 
     def slider(self, lock):
         with lock:
