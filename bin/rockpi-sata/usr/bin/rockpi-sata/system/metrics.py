@@ -1,14 +1,30 @@
 #!/usr/bin/env python3
 
-"""System and disk metrics used by the OLED display."""
+"""System and configured filesystem metrics used by the OLED display."""
 
 import os
-import shutil
+import re
 import socket
+import shutil
 import time
 from pathlib import Path
 
-_disk_cache = {"time": 0, "info": None}
+_disk_cache = {"time": 0, "key": None, "info": None}
+_MOUNT_ESCAPE = re.compile(r"\\([0-7]{3})")
+
+
+def _unescape_mount(value):
+    return _MOUNT_ESCAPE.sub(lambda match: chr(int(match.group(1), 8)), value)
+
+
+def _mounted_paths():
+    """Return mountpoints currently present in /proc/mounts."""
+    mounted = set()
+    for line in Path("/proc/mounts").read_text().splitlines():
+        fields = line.split()
+        if len(fields) >= 2:
+            mounted.add(os.path.normpath(_unescape_mount(fields[1])))
+    return mounted
 
 
 def get_info(key):
@@ -53,21 +69,27 @@ def get_cpu_temp(config):
     return "CPU Temp: {:.1f}°C".format(temp)
 
 
-def get_disk_info(state):
-    if not _disk_cache["time"] or time.time() - _disk_cache["time"] > 30:
-        mounts = {}
-        for line in Path("/proc/mounts").read_text().splitlines():
-            source, mountpoint, *_ = line.split()
-            mounts[source] = mountpoint.replace("\\040", " ")
-        root = shutil.disk_usage("/")
-        info = {"root": f"{root.used * 100 // root.total}%"}
-        for disk_name in state.get_disks():
-            mountpoint = mounts.get(f"/dev/{disk_name}")
-            if mountpoint:
-                usage = shutil.disk_usage(mountpoint)
-                info[disk_name] = f"{usage.used * 100 // usage.total}%"
+def get_disk_info(config):
+    """Return (mountpoint, usage) rows for configured, currently mounted paths.
+
+    A configured path that is not mounted is reported as N/A rather than
+    accidentally showing the usage of the parent filesystem.
+    """
+    paths = tuple(config.mounts.paths)
+    now = time.time()
+    if _disk_cache["key"] != paths or not _disk_cache["time"] or now - _disk_cache["time"] > 30:
+        mounted = _mounted_paths()
+        info = []
+        for path in paths:
+            normalized = os.path.normpath(path)
+            if normalized not in mounted:
+                usage = "N/A"
             else:
-                info[disk_name] = ""
-        _disk_cache["info"] = list(zip(*info.items()))
-        _disk_cache["time"] = time.time()
-    return _disk_cache["info"]
+                try:
+                    disk = shutil.disk_usage(path)
+                    usage = f"{disk.used * 100 // disk.total}%" if disk.total else "N/A"
+                except OSError:
+                    usage = "N/A"
+            info.append((path, usage))
+        _disk_cache.update(time=now, key=paths, info=info)
+    return list(_disk_cache["info"])
