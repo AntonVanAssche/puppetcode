@@ -4,6 +4,7 @@ Description=Rockpi SATA Hat
 [Service]
 Type=simple
 ExecStart=/usr/share/rockpi-sata/venv/bin/python3 /usr/bin/rockpi-sata/main.py
+ExecReload=/bin/kill -HUP $MAINPID
 EnvironmentFile=/etc/rockpi-sata.env
 KillSignal=SIGINT
 Restart=on-failure

@@ -236,18 +236,54 @@ def read_conf():
     conf['oled']['rotate'] = cfg.getboolean('oled', 'rotate', fallback=False)
     conf['oled']['f-temp'] = cfg.getboolean('oled', 'f-temp', fallback=False)
 
+    actions = {'none', 'slider', 'switch', 'reboot', 'poweroff'}
+    if any(conf['key'][key] not in actions for key in ('click', 'twice', 'press')):
+        raise ValueError('key actions must be one of: ' + ', '.join(sorted(actions)))
+    if not (
+        conf['fan']['lv0'] <= conf['fan']['lv1']
+        <= conf['fan']['lv2'] <= conf['fan']['lv3']
+    ):
+        raise ValueError('fan thresholds must be in ascending order')
+    if conf['time']['twice'] < 0.1 or conf['time']['press'] < 0.1:
+        raise ValueError('key timing values must be at least 0.1 seconds')
+    if conf['slider']['time'] <= 0:
+        raise ValueError('slider time must be greater than zero')
+
     return conf
 
 
-def read_key(pattern, size):
+def reload_conf():
+    global conf
+    updated = read_conf()
+    updated.update({
+        'disk': conf['disk'],
+        'idx': conf['idx'],
+        'run': conf['run'],
+        'generation': conf['generation'] + 1,
+    })
+    conf = updated
+
+
+def read_key():
     chip_name = os.environ['BUTTON_CHIP']
     line_number = int(os.environ['BUTTON_LINE'])
     chip, line = request_input_line(
         chip_name, line_number, 'hat_button', pull_up=True
     )
     s = ''
+    generation = None
     try:
         while True:
+            settings = conf
+            if generation != settings['generation']:
+                size = int(settings['time']['press'] * 10)
+                wait = int(settings['time']['twice'] * 10)
+                pattern = {
+                    'click': re.compile(r'1+0+1{%d,}' % wait),
+                    'twice': re.compile(r'1+0+1+0+1{3,}'),
+                    'press': re.compile(r'1+0{%d,}' % size),
+                }
+                generation = settings['generation']
             s = s[-size:] + str(read_line(line, line_number))
             for key, value in pattern.items():
                 if value.match(s):
@@ -258,16 +294,8 @@ def read_key(pattern, size):
 
 
 def watch_key(q=None):
-    size = int(conf['time']['press'] * 10)
-    wait = int(conf['time']['twice'] * 10)
-    pattern = {
-        'click': re.compile(r'1+0+1{%d,}' % wait),
-        'twice': re.compile(r'1+0+1+0+1{3,}'),
-        'press': re.compile(r'1+0{%d,}' % size),
-    }
-
     while True:
-        q.put(read_key(pattern, size))
+        q.put(read_key())
 
 
 def get_disk_info(cache=None):
@@ -347,7 +375,12 @@ def open_w1_i2c():
             config_file.write('\n'.join(lines) + '\n')
 
 
-conf = {'disk': [], 'idx': mp.Value('d', -1), 'run': mp.Value('d', 1)}
+conf = {
+    'disk': [],
+    'idx': mp.Value('d', -1),
+    'run': mp.Value('d', 1),
+    'generation': 0,
+}
 conf.update(read_conf())
 
 

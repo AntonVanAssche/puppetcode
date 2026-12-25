@@ -29,3 +29,32 @@ control and OLED setup can run. After reboot, check the service with:
 systemctl status rockpi-sata.service
 journalctl -u rockpi-sata.service -b
 ```
+
+## Apply configuration changes
+
+The service can reload `/etc/rockpi-sata.conf` without restarting or
+interrupting SATA power:
+
+```sh
+sudo systemctl reload rockpi-sata.service
+```
+
+Puppet can notify a refresh-only command after updating the config file:
+
+```puppet
+exec { 'reload-rockpi-sata-config':
+  command     => '/bin/systemctl reload rockpi-sata.service',
+  refreshonly => true,
+}
+
+file_line { 'rockpi-sata-oled-rotation':
+  path   => '/etc/rockpi-sata.conf',
+  match  => '^rotate\s*=.*$',
+  line   => 'rotate = true',
+  notify => Exec['reload-rockpi-sata-config'],
+}
+```
+
+Invalid configuration is logged and the current settings remain active.
+Changes to GPIO environment settings or boot overlays are not part of this
+runtime configuration and still require service restart or reboot.
