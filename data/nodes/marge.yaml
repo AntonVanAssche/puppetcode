@@ -1,2 +1,3 @@
 ---
 profile::tailscale::accept_dns: false
+profile::tailscale::exit_node: true
