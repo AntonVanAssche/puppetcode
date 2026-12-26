@@ -44,11 +44,35 @@ describe 'profile::tailscale' do
   }
   it { is_expected.to contain_profile__tailscale__setting('accept-dns').that_requires('Service[tailscaled]') }
 
+  it {
+    is_expected.to contain_exec('tailscale_setting_advertise-exit-node')
+      .with(
+        command: '/usr/bin/tailscale set --advertise-exit-node=false',
+        unless: '/usr/bin/test "$(/usr/bin/tailscale get advertise-exit-node)" = \'false\'',
+      )
+  }
+  it { is_expected.to contain_profile__tailscale__setting('advertise-exit-node').that_requires('Service[tailscaled]') }
+
   context 'with accept_dns => false' do
     let(:params) do
       { 'accept_dns' => false }
     end
 
     it { is_expected.to contain_exec('tailscale_setting_accept-dns').with(command: '/usr/bin/tailscale set --accept-dns=false') }
+  end
+
+  context 'with exit_node => true' do
+    let(:params) do
+      { 'exit_node' => true }
+    end
+
+    it { is_expected.to contain_exec('tailscale_setting_advertise-exit-node').with(command: '/usr/bin/tailscale set --advertise-exit-node=true') }
+
+    it { is_expected.to contain_file('/etc/sysctl.d/99-tailscale.conf').with(ensure: 'file', owner: 'root', group: 'root', mode: '0644') }
+    it { is_expected.to contain_file('/etc/sysctl.d/99-tailscale.conf').with(content: %r{net.ipv4.ip_forward = 1}) }
+    it { is_expected.to contain_file('/etc/sysctl.d/99-tailscale.conf').with(content: %r{net.ipv6.conf.all.forwarding = 1}) }
+    it { is_expected.to contain_file('/etc/sysctl.d/99-tailscale.conf').that_notifies('Exec[apply_tailscale_sysctl]') }
+
+    it { is_expected.to contain_exec('apply_tailscale_sysctl').with(command: '/usr/sbin/sysctl -p /etc/sysctl.d/99-tailscale.conf', refreshonly: true) }
   end
 end
