@@ -35,11 +35,18 @@ class profile::tailscale (
     notify  => Exec['run_tailscale_up'],
   }
 
+  profile::tailscale::setting { 'accept-dns':
+    value   => $accept_dns,
+    require => Service['tailscaled'],
+  }
+
   exec { 'run_tailscale_up':
-    command     => "/usr/bin/tailscale up --authkey ${authkey} --accept-dns=${accept_dns}",
+    command     => "/usr/bin/tailscale up --authkey ${authkey}",
     provider    => 'shell',
     refreshonly => true,
     unless      => 'test $(/usr/bin/tailscale status | wc -l) -gt 1',
     require     => Service['tailscaled'],
   }
+
+  Exec['run_tailscale_up'] -> Profile::Tailscale::Setting['accept-dns']
 }

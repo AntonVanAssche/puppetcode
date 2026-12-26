@@ -27,7 +27,7 @@ describe 'profile::tailscale' do
   it {
     is_expected.to contain_exec('run_tailscale_up')
       .with(
-        command: '/usr/bin/tailscale up --authkey test-auth-key --accept-dns=true',
+        command: '/usr/bin/tailscale up --authkey test-auth-key',
         refreshonly: true,
         provider: 'shell',
         unless: 'test $(/usr/bin/tailscale status | wc -l) -gt 1',
@@ -35,11 +35,20 @@ describe 'profile::tailscale' do
   }
   it { is_expected.to contain_exec('run_tailscale_up').that_requires('Service[tailscaled]') }
 
+  it {
+    is_expected.to contain_exec('tailscale_setting_accept-dns')
+      .with(
+        command: '/usr/bin/tailscale set --accept-dns=true',
+        unless: '/usr/bin/test "$(/usr/bin/tailscale get accept-dns)" = \'true\'',
+      )
+  }
+  it { is_expected.to contain_profile__tailscale__setting('accept-dns').that_requires('Service[tailscaled]') }
+
   context 'with accept_dns => false' do
     let(:params) do
       { 'accept_dns' => false }
     end
 
-    it { is_expected.to contain_exec('run_tailscale_up').with(command: '/usr/bin/tailscale up --authkey test-auth-key --accept-dns=false') }
+    it { is_expected.to contain_exec('tailscale_setting_accept-dns').with(command: '/usr/bin/tailscale set --accept-dns=false') }
   end
 end
