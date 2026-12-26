@@ -1,6 +1,7 @@
 MIT License
 
-Copyright (c) 2024 Radxa  
+Copyright (c) 2024 Radxa
+
 Copyright (c) 2025 - 2026 Anton Van Assche
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
