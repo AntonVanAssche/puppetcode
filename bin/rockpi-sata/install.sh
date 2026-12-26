@@ -124,13 +124,6 @@ install_scripts() {
 }
 
 install_config() {
-    if [[ ! -f /etc/rockpi-sata.conf ]]; then
-        info "Installing default configuration."
-        install -m 0644 "${SCRIPT_DIR}/etc/rockpi-sata.conf" /etc/rockpi-sata.conf
-    else
-        info "Keeping existing /etc/rockpi-sata.conf."
-    fi
-
     if [[ ! -f /etc/rockpi-sata.env ]]; then
         info "Installing Raspberry Pi 4 GPIO configuration."
         install -m 0644 \

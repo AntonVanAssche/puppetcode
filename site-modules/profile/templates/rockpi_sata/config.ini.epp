@@ -1,0 +1,70 @@
+<%- |
+    Hash $config,
+    | -%>
+# Managed by Puppet. Do not edit. Manual changes will be lost.
+
+[fan]
+# Fan speed control based on CPU temperature in degrees Celsius.
+# The fan speed increases in steps as the temperature rises:
+#   Below lv0: fan off
+#   At lv0:    25% fan speed
+#   At lv1:    50% fan speed
+#   At lv2:    75% fan speed
+#   At lv3:    100% fan speed.
+<% if $config['fan'] =~ Hash { -%>
+<% $config['fan'].each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+<% } -%>
+
+[key]
+# Configure the function assigned to each button interaction.
+# Available functions:
+#   slider:  Switch to the next OLED display page
+#   switch:  Toggle the fan on or off
+#   reboot:  Reboot the system
+#   poweroff: Shut down the system
+#   none:    No action.
+<% if $config['key'] =~ Hash { -%>
+<% $config['key'].each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+<% } -%>
+
+[time]
+# Configure button interaction timing.
+# twice: Maximum interval between clicks to register a double click (seconds).
+# press: Duration required to register a long press (seconds).
+<% if $config['time'] =~ Hash { -%>
+<% $config['time'].each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+<% } -%>
+
+[slider]
+# Configure automatic OLED display page rotation.
+# auto: Enable or disable automatic page rotation.
+# time: Interval between page changes (seconds).
+<% if $config['slider'] =~ Hash { -%>
+<% $config['slider'].each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+<% } -%>
+
+[oled]
+# Configure OLED display appearance.
+# rotate: Rotate the display output by 180 degrees.
+# f-temp: Display temperatures in Fahrenheit instead of Celsius.
+<% if $config['oled'] =~ Hash { -%>
+<% $config['oled'].each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+<% } -%>
+
+[mounts]
+# Configure the mountpoints monitored by the firmware.
+# Separate multiple mountpoints with commas.
+# Each mountpoint must be an existing mountpoint on the system.
+<% if $config['mounts'] =~ Hash and $config['mounts']['paths'] =~ Array { -%>
+paths = <%= $config['mounts']['paths'].join(', ') %>
+<% } -%>
