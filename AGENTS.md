@@ -1,82 +1,95 @@
-# Contributing guidance
+# Agent instructions
 
-Puppetcode manages the Homer and Marge homelab nodes with Puppet/OpenVox.
-Custom classes live under `site-modules/profile` and `site-modules/role`;
-node data is in `data/nodes`. Follow nearby code and tests when extending
-existing functionality.
+Puppetcode manages the Homer and Marge homelab nodes using Puppet/OpenVox.
+
+Custom classes live under `site-modules/profile` and `site-modules/role`.
+Node-specific configuration is stored in `data/nodes`.
+
+Follow existing implementation patterns and conventions. Prefer focused, minimal
+changes and avoid introducing unnecessary abstractions or dependencies.
+
+For general contribution guidelines, repository structure, testing commands, Git
+conventions, and release procedures, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## General development principles
+
+### Understanding the task
+
+- Before making changes, inspect the relevant implementation, tests,
+  configuration, and Git history to understand existing behavior and established
+  conventions.
+- When requirements, existing behavior, or operational implications are unclear,
+  ask the user for clarification rather than making potentially disruptive
+  assumptions.
+
+### Implementation
+
+- Follow existing patterns and conventions rather than introducing unnecessary
+  abstractions, dependencies, or complexity.
+- Keep changes focused on the requested task. Do not modify unrelated files,
+  reformat unrelated code, or perform opportunistic cleanup outside its scope.
+- Preserve existing behavior unless changing it is part of the intended task.
+- Update relevant tests and documentation when behavior changes.
+
+### Operational safety
+
+- Do not apply Puppet changes to live nodes, modify production state, or perform
+  destructive operational actions unless explicitly requested.
+- Never interpret general permission to work on the repository as
+  authorization to perform operational changes on live infrastructure.
+- Never execute commands on remote servers without first obtaining explicit
+  permission from the user. Before requesting permission, explain what you
+  intend to run, why it is necessary, and what the expected effects or risks
+  are. This applies to both read-only and modifying operations.
+- Do not assume that previously granted permission covers subsequent commands
+  or unrelated operations. Obtain permission for each distinct remote operation.
+
+### Git workflow
+
+- Never push commits directly to the `master` branch unless explicitly
+  instructed to do so. Use a separate working branch for all changes.
+
+### Verification
+
+- After making changes, run the relevant tests and validation checks. Review the
+  final diff to ensure that no unintended changes were introduced.
+
+## Puppet manifests
+
+- Use two spaces for indentation.
+- Follow established Puppet and Vox Pupuli conventions.
+- Document custom classes with Puppet Strings tags such as `@summary`, `@param`,
+  and `@example` where appropriate.
+- Use typed class parameters and descriptive resource titles.
+- Declare class dependencies explicitly using `include`.
+- Prefer single-quoted strings unless interpolation or another syntax
+  requirement calls for double quotes.
 
 ## RSpec tests
 
-- Add class tests under `spec/classes`, mirroring the manifest path. For
-  example, test `profile::base::packages` in
-  `spec/classes/profile/base/packages_spec.rb`.
-- Require `spec_helper` and describe the Puppet class being tested.
-- Start with a compilation assertion:
-  `it { is_expected.to compile.with_all_deps }`.
-- Assert the resulting resources, parameters, and relationships using the
-  existing `is_expected.to contain_*` style. Cover relevant parameter, fact,
-  or Hiera variations when behavior depends on them.
-- Keep examples focused on observable catalog behavior and follow the
-  surrounding file's formatting and matcher style. Ruby specs use two-space
-  indentation and the repository's RuboCop configuration; include
-  `# frozen_string_literal: true` as in existing specs.
-- Test support and fixture configuration are in `spec/support` and
-  `spec/fixtures`; use these rather than introducing parallel test setup.
-
-## Puppet manifest style
-
-- Use two spaces for indentation and follow the established Puppet and
-  Vox Pupuli conventions in adjacent manifests.
-- Document custom classes with Puppet Strings tags such as `@summary`,
-  `@param`, and a short `@example` where useful.
-- Use typed class parameters, descriptive resource titles, and explicit
-  `include` declarations for class dependencies. Keep resource attributes
-  aligned as in existing manifests.
-- Prefer single-quoted strings unless interpolation or another syntax
-  requirement calls for double quotes. Keep changes consistent with nearby
-  code.
+- Mirror manifest paths under `spec/classes`.
+- Require `spec_helper` and describe the Puppet class.
+- Start with `it { is_expected.to compile.with_all_deps }`.
+- Assert observable catalog behavior using the existing
+  `is_expected.to contain_*` matchers.
+- Cover relevant parameter, fact, and Hiera variations.
+- Follow existing formatting and matcher conventions.
+- Use two-space indentation and include `# frozen_string_literal: true`.
+- Reuse existing support and fixtures under `spec/support` and `spec/fixtures`.
 
 ## Validation
 
-The GitHub Actions workflow runs the following checks:
+Before considering a change complete, run the relevant validation checks.
 
-```sh
-bundle exec rake validate lint check rubocop
-yamllint --strict -c .yamllint .
-git ls-files -z '*.sh' | xargs -0 shellcheck -x
-bundle exec r10k puppetfile install --moduledir modules
-bundle exec rake spec
-```
+The repository's `Containerfile` provides a reproducible Ruby 3.2 / OpenVox 9
+validation environment.
 
-Install Ruby dependencies with Bundler first. Install Puppet modules with
-r10k before running RSpec. The repo's `Containerfile` provides the Ruby 3.2 /
-OpenVox 9 validation environment; from the repository root, build and run the
-same Puppet checks and specs with:
-
-```sh
-podman build -t localhost/puppetcode-validation:latest .
-podman run --rm -v "$PWD:/workspace:Z" -w /workspace \
-  localhost/puppetcode-validation:latest \
-  bundle exec rake validate lint check rubocop
-podman run --rm -v "$PWD:/workspace:Z" -w /workspace \
-  localhost/puppetcode-validation:latest \
-  bundle exec r10k puppetfile install --moduledir modules
-podman run --rm -v "$PWD:/workspace:Z" -w /workspace \
-  localhost/puppetcode-validation:latest \
-  bundle exec rake spec
-```
-
-Run the relevant checks for the files changed; before submitting a complete
-change, run all applicable CI checks, including YAML lint and ShellCheck.
+Follow the validation commands documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Git commits
 
-- Make each commit atomic: one focused, complete change, with no unrelated
-  cleanup.
-- Use the repository's `[area] Imperative summary` convention, with a
-  lowercase area tag such as `[profile]`, `[spec]`, `[ci]`, or `[docs]`.
-- Keep the title short (50 characters or fewer), capitalize the first word
-  after the tag, use imperative wording, and omit ending punctuation.
-- For changes that need explanation, add a body after a blank line. Explain
-  why and what the change accomplishes, and how when that is not obvious.
-  Keep body lines to 72 characters or fewer and use normal punctuation.
+Follow the Git commit conventions documented in
+[CONTRIBUTING.md](CONTRIBUTING.md), including commit title formatting,
+imperative wording, atomic commits, and commit body guidelines.
+
+Do not create commits that violate these conventions.
