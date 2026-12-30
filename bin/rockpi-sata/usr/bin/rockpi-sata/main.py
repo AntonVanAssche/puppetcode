@@ -59,7 +59,10 @@ class Application:
         if action == "slider" and self.display is not None:
             self.display.slider(self.display_lock)
         elif action == "switch":
-            self.state.set_fan_enabled()
+            enabled = self.state.set_fan_enabled()
+
+            if self.display is not None:
+                self.display.fan_mode(enabled, self.display_lock)
         elif action == "reboot":
             subprocess.check_call(["reboot"])
         elif action == "poweroff":

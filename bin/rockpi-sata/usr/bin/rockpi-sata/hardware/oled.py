@@ -33,6 +33,7 @@ class OledDisplay:
         self.display.show()
         self.image = Image.new("1", (self.display.width, self.display.height))
         self.draw = ImageDraw.Draw(self.image)
+        self._message_until = 0.0
 
     def _show(self):
         image = self.image.rotate(180) if self.config_provider().oled.rotate else self.image
@@ -50,6 +51,19 @@ class OledDisplay:
         self._show()
         time.sleep(2)
         self._show()
+
+    def fan_mode(self, enabled, lock, duration=2.5):
+        mode = "auto" if enabled else "off"
+        with lock:
+            self._message_until = time.monotonic() + duration
+            label = f"Fan mode: {mode}"
+            self.draw.text(
+                (0, 0),
+                label,
+                font=self.font[11],
+                fill=255,
+            )
+            self._show()
 
     def _disk_pages(self, config):
         rows = metrics.get_disk_info(config)
@@ -101,6 +115,8 @@ class OledDisplay:
 
     def slider(self, lock):
         with lock:
+            if time.monotonic() < self._message_until:
+                return
             pages = self._pages()
             page_index = self.state.next_page(len(pages))
             for item in pages[page_index]:
@@ -109,12 +125,23 @@ class OledDisplay:
 
     def auto_slider(self, lock, stop_event):
         self.slider(lock)
-        while not stop_event.is_set():
+        next_page_at = time.monotonic() + self.config_provider().slider.time
+        while not stop_event.wait(0.1):
+            now = time.monotonic()
+            with lock:
+                message_until = self._message_until
+                if message_until and now >= message_until:
+                    self._message_until = 0.0
+                    restore_page = True
+                else:
+                    restore_page = False
+            if message_until and not restore_page:
+                continue
+            if restore_page:
+                self.slider(lock)
+                next_page_at = time.monotonic() + self.config_provider().slider.time
+                continue
             config = self.config_provider()
-            if config.slider.auto:
-                if stop_event.wait(config.slider.time):
-                    break
-                if self.config_provider().slider.auto:
-                    self.slider(lock)
-            else:
-                stop_event.wait(0.2)
+            if config.slider.auto and now >= next_page_at:
+                self.slider(lock)
+                next_page_at = now + config.slider.time
